@@ -10,6 +10,7 @@ import Modal from "./components/Modal/Modal";
 import SettingsPanel from "./components/SettingsPanel/SettingsPanel";
 import GameMap from "./components/GameMap/GameMap";
 import Sidebar from "./components/Sidebar/Sidebar";
+import GameOver from "./components/GameOver/GameOver";
 import GameFooter from "./components/GameFooter/GameFooter";
 
 import { maps } from "./game/maps";
@@ -20,17 +21,26 @@ import { chooseAiMove } from "./game/engine/ai";
 import { saveGame, loadGame, clearSavedGame } from "./game/persistence";
 import { AI_SPEED_DELAYS, loadAiSpeed, saveAiSpeed } from "./game/settings";
 import type { AiSpeed } from "./game/settings";
+import { clearMoveLog, loadMoveLog, saveMoveLog } from "./game/moveLog";
+import { addGameResult, clearStats, createEmptyStats, loadStats, saveStats } from "./game/stats";
+import type { GameStats } from "./game/stats";
 
 import type { AppScreen, Difficulty, GameConfig } from "./game/types/flow";
 import type { Player } from "./game/types/player";
 import type { TransportType } from "./game/types/map";
 import type { MisterXMoveRecord } from "./game/types/history";
+import type { MoveLogEntry, Winner } from "./game/types/recap";
 
 // Carte utilisée par défaut tant qu'aucune partie n'a encore démarré
 // (juste pour donner un état initial cohérent à `gamePlayers` sur les
 // écrans d'accueil/configuration — elle est remplacée dès que la vraie
 // carte est choisie dans GameSetup).
 const placeholderMap = Object.values(maps)[0];
+
+// Noms lisibles des cartes, pour le tableau de statistiques.
+const mapNames: Record<string, string> = Object.fromEntries(
+  Object.values(maps).map((gameMap) => [gameMap.id, gameMap.name]),
+);
 
 function App() {
   const [screen, setScreen] = useState<AppScreen>("start");
@@ -67,7 +77,15 @@ function App() {
   // Mister X survit jusqu'au dernier tour, ou que tous les détectives
   // sont bloqués (plus aucun déplacement possible). Fige la partie une
   // fois non-null.
-  const [winner, setWinner] = useState<"detectives" | "mister-x" | null>(null);
+  const [winner, setWinner] = useState<Winner | null>(null);
+
+  // Journal complet de la partie (tous les joueurs, vrais transports) :
+  // sert au rejeu de l'écran de fin. Contrairement à `misterXMoveHistory`,
+  // il n'est jamais montré pendant la partie.
+  const [moveLog, setMoveLog] = useState<MoveLogEntry[]>([]);
+
+  // Statistiques cumulées du joueur, conservées entre les parties.
+  const [stats, setStats] = useState<GameStats>(loadStats);
 
   // Tous les hooks doivent être appelés avant les `return` conditionnels
   // ci-dessous, donc les calculs qui en dépendent (map, activePlayer...)
@@ -146,6 +164,19 @@ function App() {
     transport: TransportType,
     payment: TicketPayment,
   ): boolean => {
+    setMoveLog((log) => [
+      ...log,
+      {
+        turn: turnNumber,
+        playerId: player.id,
+        role: player.role,
+        from: player.position,
+        to: stationId,
+        transport,
+        payment,
+      },
+    ]);
+
     const nextPlayers = gamePlayers.map((currentPlayer) =>
       currentPlayer.id === player.id
         ? movePlayer(currentPlayer, stationId, payment)
@@ -184,7 +215,7 @@ function App() {
       );
 
     if (isCaught && misterX) {
-      setWinner("detectives");
+      finishGame("detectives");
 
       // Il est de toute façon démasqué à cet instant.
       setMisterXLastKnownPosition(misterX.position);
@@ -196,6 +227,31 @@ function App() {
     return false;
   };
 
+  // Fige la partie et l'ajoute aux statistiques. N'est appelée que quand
+  // une partie se termine réellement (jamais à la reprise d'une sauvegarde).
+  const finishGame = (result: Winner) => {
+    setWinner(result);
+
+    if (!config) {
+      return;
+    }
+
+    const nextStats = addGameResult(stats, {
+      mapId: config.mapId,
+      userRole: config.userRole,
+      difficulty: config.difficulty ?? "normal",
+      winner: result,
+    });
+
+    setStats(nextStats);
+    saveStats(nextStats);
+  };
+
+  const handleResetStats = () => {
+    clearStats();
+    setStats(createEmptyStats());
+  };
+
   const handleEndTurn = () => {
     const nextIndex = (activePlayerIndex + 1) % gamePlayers.length;
 
@@ -203,7 +259,7 @@ function App() {
       // Le dernier tour de la carte vient de se terminer sans capture :
       // Mister X survit.
       if (turnNumber >= finalTurn) {
-        setWinner("mister-x");
+        finishGame("mister-x");
         return;
       }
 
@@ -216,7 +272,7 @@ function App() {
         );
 
         if (allDetectivesStuck) {
-          setWinner("mister-x");
+          finishGame("mister-x");
           return;
         }
       }
@@ -230,8 +286,10 @@ function App() {
 
   const resetGame = () => {
     clearSavedGame();
+    clearMoveLog();
 
     setOpenPanel(null);
+    setMoveLog([]);
 
     setGamePlayers(createInitialPlayers(placeholderMap));
     setActivePlayerIndex(0);
@@ -291,6 +349,7 @@ function App() {
     setMisterXLastRevealTurn(saved.misterXLastRevealTurn);
     setMisterXMoveHistory(saved.misterXMoveHistory);
     setWinner(saved.winner);
+    setMoveLog(loadMoveLog());
     setScreen("game");
   };
 
@@ -344,8 +403,11 @@ function App() {
 
     if (winner) {
       clearSavedGame();
+      clearMoveLog();
       return;
     }
+
+    saveMoveLog(moveLog);
 
     saveGame({
       config,
@@ -366,6 +428,7 @@ function App() {
     misterXLastKnownPosition,
     misterXLastRevealTurn,
     misterXMoveHistory,
+    moveLog,
     winner,
   ]);
 
@@ -389,6 +452,8 @@ function App() {
       <GameSetup
         onBack={() => setScreen("start")}
         onConfirm={(selectedConfig) => {
+          clearMoveLog();
+          setMoveLog([]);
           setConfig(selectedConfig);
           setGamePlayers(createInitialPlayers(maps[selectedConfig.mapId]));
           setScreen("game");
@@ -401,31 +466,19 @@ function App() {
   // `config` et `map` sont garantis définis ici : on ne passe à "game"
   // qu'après GameSetup.onConfirm.
   if (winner) {
-    const captureStation =
-      misterXLastKnownPosition !== null
-        ? map!.stations.find((station) => station.id === misterXLastKnownPosition)
-        : undefined;
-
     return (
-      <div className="game-over">
-        <h1>
-          {winner === "detectives"
-            ? "Mister X a été démasqué !"
-            : "Mister X s'échappe !"}
-        </h1>
-
-        <p>
-          {winner === "detectives"
-            ? captureStation
-              ? `Rattrapé à la station ${captureStation.name}.`
-              : "Rattrapé par les détectives."
-            : "Les détectives n'ont pas réussi à le rattraper."}
-        </p>
-
-        <button type="button" onClick={resetGame}>
-          Nouvelle partie
-        </button>
-      </div>
+      <GameOver
+        map={map!}
+        players={gamePlayers}
+        moveLog={moveLog}
+        winner={winner}
+        userRole={config!.userRole}
+        revealTurns={revealTurns}
+        stats={stats}
+        mapNames={mapNames}
+        onNewGame={resetGame}
+        onResetStats={handleResetStats}
+      />
     );
   }
 
