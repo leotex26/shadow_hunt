@@ -1,0 +1,67 @@
+.recap-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.recap-stats h3 {
+  margin: 0 0 0.5rem;
+
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1rem;
+}
+
+.recap-stats__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.6rem;
+
+  margin: 0;
+}
+
+.recap-stats__facts div {
+  padding: 0.6rem 0.8rem;
+
+  border: 1px solid var(--color-fog-line);
+  border-radius: 6px;
+}
+
+.recap-stats__facts dt {
+  color: var(--color-mist);
+  font-size: 0.75rem;
+}
+
+.recap-stats__facts dd {
+  margin: 0.15rem 0 0;
+
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.recap-stats__tickets {
+  width: 100%;
+
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.recap-stats__tickets th,
+.recap-stats__tickets td {
+  padding: 0.4rem 0.6rem;
+
+  border-bottom: 1px solid var(--color-fog-line);
+  text-align: center;
+}
+
+.recap-stats__tickets th[scope="row"] {
+  text-align: left;
+  font-weight: 500;
+}
+
+.recap-stats__note {
+  margin: 0.5rem 0 0;
+
+  color: var(--color-mist);
+  font-size: 0.85rem;
+}
