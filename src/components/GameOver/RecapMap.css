@@ -1,0 +1,211 @@
+.recap-map {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.recap-map__board {
+  position: relative;
+
+  width: 100%;
+  aspect-ratio: 3 / 2;
+
+  border: 1px solid var(--color-fog-line);
+  border-radius: 8px;
+  background: var(--color-fog);
+
+  overflow: hidden;
+}
+
+.recap-map__background,
+.recap-map__routes {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  pointer-events: none;
+}
+
+.recap-map__background-image {
+  position: absolute;
+  inset: 0;
+
+  /* Même étirement que sur le plateau de jeu : les positions des
+     stations sont des % du cadre, l'image doit le suivre exactement. */
+  background-size: 100% 100%;
+
+  opacity: 0.55;
+  filter: saturate(0.85) brightness(0.85);
+
+  pointer-events: none;
+}
+
+.recap-map__route {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.recap-map__route--taxi {
+  stroke: #e3b23c;
+}
+
+.recap-map__route--bus {
+  stroke: #3fae7d;
+}
+
+.recap-map__route--metro {
+  stroke: #d9524a;
+  stroke-dasharray: 5 4;
+}
+
+.recap-map__route--detective {
+  stroke: var(--color-teal);
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+
+/* Numéro du tour, posé sur la station où Mister X est passé. */
+.recap-map__turn {
+  position: absolute;
+  transform: translate(-50%, -50%);
+
+  min-width: 1.3rem;
+  height: 1.3rem;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0 0.2rem;
+
+  border: 2px solid var(--color-fog-line);
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-parchment);
+
+  font-size: 0.65rem;
+  font-weight: 700;
+
+  z-index: 2;
+}
+
+.recap-map__turn--revealed {
+  border-color: var(--color-brass);
+  color: var(--color-brass);
+}
+
+.recap-map__turn--black {
+  background: #0a0d11;
+  border-style: dashed;
+}
+
+.recap-map__token {
+  position: absolute;
+  transform: translate(-50%, -150%);
+
+  font-size: 1.2rem;
+
+  pointer-events: none;
+  z-index: 3;
+}
+
+.recap-map__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.recap-map__button {
+  padding: 0.35rem 0.9rem;
+
+  border: 1px solid var(--color-fog-line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-parchment);
+
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.recap-map__button:hover {
+  border-color: var(--color-brass);
+  color: var(--color-brass);
+}
+
+.recap-map__slider {
+  flex: 1;
+  min-width: 0;
+}
+
+.recap-map__step {
+  min-width: 6rem;
+
+  color: var(--color-mist);
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.recap-map__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+
+  color: var(--color-mist);
+  font-size: 0.8rem;
+}
+
+.recap-map__legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.recap-map__swatch {
+  width: 1.2rem;
+  height: 0.2rem;
+
+  border-radius: 2px;
+}
+
+.recap-map__swatch--taxi {
+  background: #e3b23c;
+}
+
+.recap-map__swatch--bus {
+  background: #3fae7d;
+}
+
+.recap-map__swatch--metro {
+  background: repeating-linear-gradient(90deg, #d9524a 0 5px, transparent 5px 8px);
+}
+
+.recap-map__swatch--detective {
+  background: var(--color-teal);
+  opacity: 0.7;
+}
+
+.recap-map__dot {
+  width: 0.8rem;
+  height: 0.8rem;
+
+  border: 2px solid var(--color-fog-line);
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+
+.recap-map__dot--revealed {
+  border-color: var(--color-brass);
+}
+
+.recap-map__dot--black {
+  border-style: dashed;
+  background: #0a0d11;
+}
